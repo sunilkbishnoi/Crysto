@@ -12,7 +12,7 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
-import { Check, Loader2 } from "lucide-react";
+
 import { useToast } from "@/hooks/use-toast";
 
 interface ContactDialogProps {
@@ -22,8 +22,6 @@ interface ContactDialogProps {
 
 export function ContactDialog({ open, onOpenChange }: ContactDialogProps) {
   const { toast } = useToast();
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -36,32 +34,14 @@ export function ContactDialog({ open, onOpenChange }: ContactDialogProps) {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    
-    // Simulate API call
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setIsSuccess(true);
-      
-      toast({
-        title: "Message sent!",
-        description: "We'll get back to you as soon as possible.",
-      });
-      
-      // Reset form after 1.5 seconds
-      setTimeout(() => {
-        setIsSuccess(false);
-        setFormData({
-          name: "",
-          email: "",
-          subject: "",
-          message: ""
-        });
-        onOpenChange(false);
-      }, 1500);
-    }, 1500);
+    try {
+      await navigator.clipboard.writeText([formData.name, formData.email, formData.subject, formData.message].join("\n"));
+      toast({ title: "Draft copied", description: "Paste it into your email app. No message was sent." });
+    } catch {
+      toast({ title: "Copy unavailable", description: "Please copy the draft manually.", variant: "destructive" });
+    }
   };
 
   return (
@@ -70,22 +50,11 @@ export function ContactDialog({ open, onOpenChange }: ContactDialogProps) {
         <DialogHeader>
           <DialogTitle>Contact Us</DialogTitle>
           <DialogDescription>
-            Send us a message and we'll get back to you as soon as possible.
+            Message delivery is unavailable. You can prepare and copy a draft here.
           </DialogDescription>
         </DialogHeader>
         
-        {isSuccess ? (
-          <div className="py-6 flex flex-col items-center justify-center space-y-4">
-            <div className="h-12 w-12 rounded-full bg-green-100 dark:bg-green-900/20 flex items-center justify-center">
-              <Check className="h-6 w-6 text-green-600 dark:text-green-400" />
-            </div>
-            <h3 className="text-xl font-semibold">Thank You!</h3>
-            <p className="text-muted-foreground text-center">
-              Your message has been sent successfully. We'll respond to you shortly.
-            </p>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="name">Name</Label>
@@ -136,19 +105,13 @@ export function ContactDialog({ open, onOpenChange }: ContactDialogProps) {
             <DialogFooter>
               <Button 
                 type="submit" 
-                disabled={isSubmitting}
+                
                 className="w-full sm:w-auto"
               >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Sending...
-                  </>
-                ) : "Send Message"}
+                Copy draft
               </Button>
             </DialogFooter>
           </form>
-        )}
       </DialogContent>
     </Dialog>
   );
